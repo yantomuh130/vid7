@@ -1,1 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redirect - aceimp</title>
 
+<style>
+body {
+    margin: 0;
+    background: #fff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    text-align: center;
+    color: #171923;
+}
+
+.box {
+    padding: 25px;
+}
+
+h2 {
+    font-size: 25px;
+}
+
+p {
+    color: #888;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2>aceimp</h2>
+    <p>Mengalihkan ke halaman video...</p>
+</div>
+
+<script>
+
+(function() {
+
+    const path = location.pathname;
+
+    const parts = path.split("/");
+    const requestedId = decodeURIComponent(
+        parts[parts.length - 1]
+    );
+
+    const basePath = path.substring(
+        0,
+        path.lastIndexOf("/") + 1
+    );
+
+    const indexURL = new URL(
+        basePath + "index.html",
+        location.origin
+    );
+
+    if (
+        requestedId &&
+        requestedId.endsWith(".mp4")
+    ) {
+        indexURL.searchParams.set("id", requestedId);
+    }
+
+    location.replace(indexURL.href);
+
+})();
+
+</script>
+
+</body>
+</html>
