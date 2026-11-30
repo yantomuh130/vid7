@@ -388,7 +388,7 @@ const pendingKey = "aceimp_return_" + videoId;
 
 let shown = {
     5: false,
-    10: false,
+    15: false,
     25: false
 };
 
@@ -430,10 +430,10 @@ function restoreState() {
 
         if (state.shown) {
             shown = {
-                5: !!state.shown[5],
-                10: !!state.shown[10],
-                25: !!state.shown[25]
-            };
+    5: !!state.shown[5],
+    15: !!state.shown[15],
+    25: !!state.shown[25]
+};
         }
 
     } catch (error) {
@@ -658,10 +658,10 @@ function openRandomShopee() {
 }
 
 // ======================================
-// POPUP DETIK 5, 10, 25
+// POPUP DETIK 5, 15, 25
 // ======================================
 
-const triggerTimes = [5, 10, 25];
+const triggerTimes = [5, 15, 25];
 
 video.addEventListener("timeupdate", function() {
 
