@@ -203,15 +203,17 @@ video {
 }
 
 .shop-close {
-    display: block;
-    width: 100%;
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    background: white;
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    background: transparent;
     color: #333;
-    font-size: 14px;
+    font-size: 27px;
+    cursor: pointer;
 }
 
 .modal-note {
@@ -242,9 +244,9 @@ video {
     <div class="header">
         <div class="logo">aceimp</div>
 
-        <button class="upload" id="upload">
-            Upload
-        </button>
+        <button class="shop-close" id="closeButton" aria-label="">
+    ×
+</button>
     </div>
 
     <!-- VIDEO -->
