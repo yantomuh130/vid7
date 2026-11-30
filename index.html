@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>aceimp - Video</title>
+<title>aceimp - Video Player</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -21,6 +23,8 @@ body {
     padding: 20px 16px;
 }
 
+/* HEADER */
+
 .header {
     display: flex;
     justify-content: space-between;
@@ -28,82 +32,127 @@ body {
 }
 
 .logo {
-    font-size: 27px;
-    font-weight: bold;
+    font-size: 35px;
+    font-weight: 500;
+    letter-spacing: -1px;
 }
 
 button {
     cursor: pointer;
-    font-weight: bold;
+    font-family: Arial, sans-serif;
 }
 
 .upload {
     background: #111827;
     color: white;
     border: none;
-    padding: 15px 28px;
-    border-radius: 30px;
+    padding: 22px 40px;
+    border-radius: 40px;
+    font-size: 17px;
 }
 
+/* VIDEO PLAYER */
+
 .video-area {
-    margin-top: 35px;
-    background: #111;
-    border-radius: 14px;
+    position: relative;
+    width: 100%;
+    margin-top: 130px;
     overflow: hidden;
+    border-radius: 25px;
+    background: #000;
+    aspect-ratio: 0.60;
 }
 
 video {
     width: 100%;
+    height: 100%;
     display: block;
+    object-fit: contain;
     background: #000;
 }
 
-.play-button {
-    width: 100%;
-    padding: 18px;
-    margin-top: 12px;
-    background: #2563eb;
-    color: white;
+/* CENTER PLAY */
+
+.play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
     border: none;
-    border-radius: 10px;
-    font-size: 17px;
+    z-index: 2;
 }
+
+.play-circle {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.96);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 20px rgba(0,0,0,.15);
+}
+
+.play-triangle {
+    width: 0;
+    height: 0;
+    border-top: 18px solid transparent;
+    border-bottom: 18px solid transparent;
+    border-left: 27px solid #000;
+    margin-left: 8px;
+}
+
+.play-overlay.hidden {
+    display: none;
+}
+
+/* CONTENT */
 
 .content {
     text-align: center;
-    margin-top: 45px;
+    margin-top: 65px;
 }
 
-.content h2 { font-size: 22px; }
+.content h2 {
+    font-size: 28px;
+    font-weight: 500;
+}
 
 .content p {
     color: #999;
-    font-size: 14px;
+    font-size: 17px;
 }
+
+/* BUTTONS */
 
 .buttons {
     display: flex;
     flex-direction: column;
     gap: 15px;
-    margin-top: 35px;
+    margin-top: 55px;
 }
 
 .buttons button {
     width: 100%;
-    padding: 21px 12px;
+    padding: 22px 12px;
     border: 1px solid #dce1e7;
-    border-radius: 13px;
+    border-radius: 17px;
     background: #f9fafb;
     color: #3976d5;
-    font-size: 17px;
+    font-size: 18px;
+    font-weight: 500;
 }
 
 .notice {
     text-align: center;
-    margin-top: 25px;
+    margin-top: 30px;
     color: #999;
-    font-size: 13px;
+    font-size: 14px;
 }
+
+/* DOWNLOAD MODAL */
 
 .modal {
     display: none;
@@ -121,8 +170,13 @@ video {
     width: 100%;
     max-width: 350px;
     padding: 25px;
-    border-radius: 15px;
+    border-radius: 18px;
     text-align: center;
+    position: relative;
+}
+
+.modal-box h2 {
+    font-size: 23px;
 }
 
 .modal-box p {
@@ -133,29 +187,58 @@ video {
 
 .download {
     width: 100%;
-    padding: 15px;
+    padding: 16px;
     background: #2563eb;
     color: white;
     border: none;
-    border-radius: 9px;
+    border-radius: 10px;
     font-size: 17px;
+    font-weight: bold;
 }
 
 .close {
-    width: 100%;
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 9px;
-    background: white;
-    color: #333;
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    border: none;
+    background: transparent;
+    font-size: 26px;
+    color: #555;
+    padding: 5px 10px;
+}
+
+.modal-note {
+    margin-top: 15px;
+    font-size: 12px;
+    color: #888;
 }
 
 .status {
     text-align: center;
     font-size: 13px;
-    color: #888;
-    margin-top: 10px;
+    color: #999;
+    margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+    .video-area {
+        margin-top: 115px;
+    }
+
+    .play-circle {
+        width: 82px;
+        height: 82px;
+    }
+
+    .play-triangle {
+        border-top-width: 14px;
+        border-bottom-width: 14px;
+        border-left-width: 21px;
+    }
+
+    .logo {
+        font-size: 32px;
+    }
 }
 </style>
 </head>
@@ -164,31 +247,57 @@ video {
 
 <div class="container">
 
+    <!-- HEADER -->
+
     <div class="header">
         <div class="logo">aceimp</div>
-        <button class="upload" id="upload">Upload</button>
+
+        <button class="upload" id="upload">
+            Upload
+        </button>
     </div>
+
+    <!-- VIDEO PLAYER -->
 
     <div class="video-area">
-        <video id="video" playsinline preload="metadata">
+
+        <video
+            id="video"
+            controls
+            playsinline
+            webkit-playsinline
+            preload="auto"
+        >
             Browser tidak mendukung video.
         </video>
-    </div>
 
-    <button class="play-button" id="play">
-        ▶ Play Video
-    </button>
+        <button
+            class="play-overlay"
+            id="playOverlay"
+            aria-label="Play video"
+        >
+            <span class="play-circle">
+                <span class="play-triangle"></span>
+            </span>
+        </button>
+
+    </div>
 
     <div class="status" id="status">
         Memuat video...
     </div>
+
+    <!-- CONTENT -->
 
     <div class="content">
         <h2>Welcome to aceimp</h2>
         <p>Enjoy watching your favorite videos.</p>
     </div>
 
+    <!-- BUTTONS -->
+
     <div class="buttons">
+
         <button id="collection">
             Cek koleksi lainnya
         </button>
@@ -196,6 +305,7 @@ video {
         <button id="telegram">
             Join Telegram
         </button>
+
     </div>
 
     <div class="notice">
@@ -204,31 +314,40 @@ video {
 
 </div>
 
+<!-- DOWNLOAD MODAL -->
+
 <div class="modal" id="downloadModal">
+
     <div class="modal-box">
+
+        <button class="close" id="closeButton"
+            aria-label="X - Buka Shopee">
+            ×
+        </button>
+
         <h2>Download Video</h2>
 
         <p>
-            Pilih untuk membuka salah satu tautan Shopee secara acak.
+            Klik Download untuk membuka tautan Shopee secara acak.
         </p>
 
         <button class="download" id="downloadButton">
-            Download 
+            Download
         </button>
 
-        <button class="close" id="closeButton">
-            X / Tutup 
-        </button>
+        <div class="modal-note">
+             X 
+        </div>
+
     </div>
+
 </div>
 
 <script>
 
-// ==================================
-// PENGATURAN
-// ==================================
-
-const JSON_URL = "./videos.json";
+// ===================================
+// PENGATURAN LINK
+// ===================================
 
 const ADSTERRA =
 "https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f";
@@ -236,9 +355,11 @@ const ADSTERRA =
 const TELEGRAM =
 "https://t.me/wuikwuik";
 
-// ==================================
+const JSON_URL = "./videos.json";
+
+// ===================================
 // 13 LINK SHOPEE
-// ==================================
+// ===================================
 
 const SHOPEE_LINKS = [
 "https://s.shopee.co.id/3qP4sZyznZ",
@@ -256,43 +377,53 @@ const SHOPEE_LINKS = [
 "https://s.shopee.co.id/gS373K0Jj"
 ];
 
-// ==================================
+// ===================================
 // ELEMENT
-// ==================================
+// ===================================
 
 const video = document.getElementById("video");
-const modal = document.getElementById("downloadModal");
-const statusText = document.getElementById("status");
-const playButton = document.getElementById("play");
 
-// ==================================
-// ID VIDEO DARI URL
-// ==================================
+const overlay =
+document.getElementById("playOverlay");
+
+const modal =
+document.getElementById("downloadModal");
+
+const statusText =
+document.getElementById("status");
+
+// ===================================
+// MENGAMBIL ID VIDEO DARI URL
+// ===================================
 
 const params = new URLSearchParams(location.search);
 
 let videoId = params.get("id");
 
 if (!videoId) {
-    const lastPart = location.pathname.split("/").pop();
+    const lastPart =
+    location.pathname.split("/").pop();
 
     if (lastPart && lastPart.endsWith(".mp4")) {
         videoId = lastPart;
     }
 }
 
-// ==================================
-// LOAD VIDEO DARI JSON
-// ==================================
+// ===================================
+// LOAD JSON
+// ===================================
 
 async function loadVideo() {
+
     try {
-        const response = await fetch(JSON_URL, {
-            cache: "no-store"
-        });
+
+        const response = await fetch(
+            JSON_URL,
+            { cache: "no-store" }
+        );
 
         if (!response.ok) {
-            throw new Error("JSON tidak ditemukan");
+            throw new Error("videos.json tidak ditemukan");
         }
 
         const data = await response.json();
@@ -304,79 +435,130 @@ async function loadVideo() {
         let selectedVideo;
 
         if (videoId) {
+
             selectedVideo = data.videos.find(
                 item => item.id === videoId
             );
+
         } else {
+
             selectedVideo = data.videos[0];
+
         }
 
         if (!selectedVideo || !selectedVideo.cdn) {
             throw new Error("ID video tidak ditemukan");
         }
 
-        const cdnURL = new URL(
+        const cdn = new URL(
             selectedVideo.cdn,
             location.href
         );
 
-        if (
-            cdnURL.protocol !== "https:" &&
-            cdnURL.protocol !== "http:"
-        ) {
-            throw new Error("Alamat CDN tidak valid");
+        if (!["https:", "http:"].includes(cdn.protocol)) {
+            throw new Error("URL CDN tidak valid");
         }
 
-        video.src = cdnURL.href;
+        video.src = cdn.href;
+
         video.load();
 
         statusText.textContent =
             "Video: " + selectedVideo.id;
 
     } catch (error) {
-        statusText.textContent =
-            "Video gagal dimuat: " + error.message;
+
+        statusText.textContent = error.message;
 
         console.error(error);
+
     }
+
 }
 
 loadVideo();
 
-// ==================================
-// IKLAN PERTAMA
-// ==================================
+// ===================================
+// IKLAN ADSTERRA PERTAMA
+// ===================================
 
-const AD_KEY = "aceimp_ad_shown";
+function adKey() {
 
-function hasSeenAd() {
-    return sessionStorage.getItem(AD_KEY) === "yes";
+    return "aceimp_ad_seen_" +
+    (videoId || location.pathname);
+
 }
 
-playButton.onclick = async function() {
+function hasSeenAd() {
+
+    return sessionStorage.getItem(adKey()) === "yes";
+
+}
+
+video.addEventListener("play", function() {
 
     if (!hasSeenAd()) {
-        sessionStorage.setItem(AD_KEY, "yes");
+
+        sessionStorage.setItem(adKey(), "yes");
+
+        video.pause();
 
         location.href = ADSTERRA;
+
         return;
+
     }
 
-    video.controls = true;
+    overlay.classList.add("hidden");
+
+});
+
+overlay.addEventListener("click", async function() {
+
+    if (!hasSeenAd()) {
+
+        sessionStorage.setItem(adKey(), "yes");
+
+        location.href = ADSTERRA;
+
+        return;
+
+    }
 
     try {
-        await video.play();
-        playButton.style.display = "none";
-    } catch (error) {
-        statusText.textContent =
-            "Tekan tombol Play pada video untuk memutar.";
-        video.controls = true;
-    }
-};
 
-// ==================================
-// RANDOM LINK SHOPEE
-// ==================================
+        await video.play();
+
+    } catch (error) {
+
+        statusText.textContent =
+            "Tekan tombol Play pada video.";
+
+    }
+
+});
+
+// ===================================
+// TAMPILKAN PLAY KETIKA VIDEO PAUSE
+// ===================================
+
+video.addEventListener("pause", function() {
+
+    if (!video.ended) {
+        overlay.classList.remove("hidden");
+    }
+
+});
+
+video.addEventListener("ended", function() {
+
+    overlay.classList.remove("hidden");
+
+});
+
+// ===================================
+// RANDOM SHOPEE
+// ===================================
 
 function openRandomShopee() {
 
@@ -385,11 +567,12 @@ function openRandomShopee() {
     );
 
     location.href = SHOPEE_LINKS[index];
+
 }
 
-// ==================================
-// POPUP PADA DETIK 5, 10, 25
-// ==================================
+// ===================================
+// POPUP DETIK 5, 10, 25
+// ===================================
 
 const triggerTimes = [5, 10, 25];
 
@@ -407,6 +590,7 @@ video.addEventListener("timeupdate", function() {
             video.currentTime >= second &&
             !shown[second]
         ) {
+
             shown[second] = true;
 
             video.pause();
@@ -414,53 +598,63 @@ video.addEventListener("timeupdate", function() {
             modal.style.display = "flex";
 
             break;
+
         }
+
     }
 
 });
 
-// ==================================
-// DOWNLOAD DAN TUTUP
-// KEDUANYA MEMBUKA SHOPEE
-// ==================================
+// ===================================
+// DOWNLOAD DAN X
+// KEDUANYA MENUJU SHOPEE
+// ===================================
 
 document.getElementById("downloadButton")
-    .onclick = openRandomShopee;
+.addEventListener("click", openRandomShopee);
 
 document.getElementById("closeButton")
-    .onclick = openRandomShopee;
+.addEventListener("click", openRandomShopee);
 
-// ==================================
-// TOMBOL TELEGRAM
-// ==================================
+// ===================================
+// TELEGRAM
+// ===================================
 
-document.getElementById("telegram").onclick =
-function() {
+document.getElementById("telegram")
+.onclick = function() {
+
     location.href = TELEGRAM;
+
 };
 
-// ==================================
-// TOMBOL UPLOAD DAN KOLEKSI
-// ==================================
+// ===================================
+// UPLOAD DAN KOLEKSI
+// ===================================
 
-document.getElementById("upload").onclick =
-function() {
-    location.href = ADSTERRA;
+document.getElementById("upload")
+.onclick = function() {
+
+    location.href = TELEGRAM;
+
 };
 
-document.getElementById("collection").onclick =
-function() {
-    location.href = ADSTERRA;
+document.getElementById("collection")
+.onclick = function() {
+
+    location.href = TELEGRAM;
+
 };
 
-// ==================================
-// KEMBALI DARI IKLAN
-// ==================================
+// ===================================
+// KEMBALI DARI ADSTERRA
+// ===================================
 
 window.addEventListener("pageshow", function() {
 
     if (hasSeenAd()) {
-        playButton.textContent = "▶ Lanjutkan Video";
+
+        overlay.classList.remove("hidden");
+
     }
 
 });
