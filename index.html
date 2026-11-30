@@ -51,7 +51,7 @@ button {
     font-size: 17px;
 }
 
-/* VIDEO PLAYER */
+/* VIDEO */
 
 .video-area {
     position: relative;
@@ -71,7 +71,7 @@ video {
     background: #000;
 }
 
-/* CENTER PLAY */
+/* PLAY BUTTON */
 
 .play-overlay {
     position: absolute;
@@ -85,22 +85,21 @@ video {
 }
 
 .play-circle {
-    width: 112px;
-    height: 112px;
+    width: 100px;
+    height: 100px;
     border-radius: 50%;
     background: rgba(255,255,255,.96);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 3px 20px rgba(0,0,0,.15);
 }
 
 .play-triangle {
     width: 0;
     height: 0;
-    border-top: 18px solid transparent;
-    border-bottom: 18px solid transparent;
-    border-left: 27px solid #000;
+    border-top: 17px solid transparent;
+    border-bottom: 17px solid transparent;
+    border-left: 26px solid #000;
     margin-left: 8px;
 }
 
@@ -142,7 +141,6 @@ video {
     background: #f9fafb;
     color: #3976d5;
     font-size: 18px;
-    font-weight: 500;
 }
 
 .notice {
@@ -152,7 +150,14 @@ video {
     font-size: 14px;
 }
 
-/* DOWNLOAD MODAL */
+.status {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    margin-top: 12px;
+}
+
+/* MODAL */
 
 .modal {
     display: none;
@@ -213,14 +218,17 @@ video {
     color: #888;
 }
 
-.status {
-    text-align: center;
-    font-size: 13px;
-    color: #999;
+.secondary {
+    width: 100%;
+    padding: 12px;
     margin-top: 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background: white;
+    color: #333;
 }
 
-@media (max-width: 480px) {
+@media(max-width:480px) {
     .video-area {
         margin-top: 115px;
     }
@@ -247,8 +255,6 @@ video {
 
 <div class="container">
 
-    <!-- HEADER -->
-
     <div class="header">
         <div class="logo">aceimp</div>
 
@@ -256,8 +262,6 @@ video {
             Upload
         </button>
     </div>
-
-    <!-- VIDEO PLAYER -->
 
     <div class="video-area">
 
@@ -287,14 +291,10 @@ video {
         Memuat video...
     </div>
 
-    <!-- CONTENT -->
-
     <div class="content">
-        <h2>Welcome to aceimp</h2>
-        <p>Enjoy watching your favorite videos.</p>
+        <h2></h2>
+        <p></p>
     </div>
-
-    <!-- BUTTONS -->
 
     <div class="buttons">
 
@@ -309,34 +309,38 @@ video {
     </div>
 
     <div class="notice">
-        Enjoy Watching
+        
     </div>
 
 </div>
 
-<!-- DOWNLOAD MODAL -->
+<!-- MODAL -->
 
 <div class="modal" id="downloadModal">
 
     <div class="modal-box">
 
         <button class="close" id="closeButton"
-            aria-label="X - Buka Shopee">
+            aria-label="Tutup jendela">
             ×
         </button>
 
         <h2>Download Video</h2>
 
         <p>
-            Klik Download untuk membuka tautan Shopee secara acak.
+            
         </p>
 
         <button class="download" id="downloadButton">
             Download
         </button>
 
+        <button class="secondary" id="shopButton">
+            Buka Shopee
+        </button>
+
         <div class="modal-note">
-             X 
+            
         </div>
 
     </div>
@@ -345,9 +349,9 @@ video {
 
 <script>
 
-// ===================================
-// PENGATURAN LINK
-// ===================================
+// ==================================
+// PENGATURAN
+// ==================================
 
 const ADSTERRA =
 "https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f";
@@ -357,9 +361,9 @@ const TELEGRAM =
 
 const JSON_URL = "./videos.json";
 
-// ===================================
-// 13 LINK SHOPEE
-// ===================================
+// ==================================
+// LINK SHOPEE
+// ==================================
 
 const SHOPEE_LINKS = [
 "https://s.shopee.co.id/3qP4sZyznZ",
@@ -377,41 +381,82 @@ const SHOPEE_LINKS = [
 "https://s.shopee.co.id/gS373K0Jj"
 ];
 
-// ===================================
+// ==================================
 // ELEMENT
-// ===================================
+// ==================================
 
 const video = document.getElementById("video");
-
-const overlay =
-document.getElementById("playOverlay");
-
-const modal =
-document.getElementById("downloadModal");
-
-const statusText =
-document.getElementById("status");
-
-// ===================================
-// MENGAMBIL ID VIDEO DARI URL
-// ===================================
+const overlay = document.getElementById("playOverlay");
+const modal = document.getElementById("downloadModal");
+const statusText = document.getElementById("status");
 
 const params = new URLSearchParams(location.search);
+const videoId = params.get("id") || "";
 
-let videoId = params.get("id");
+const stateKey = "aceimp_state_" + (videoId || "default");
+const adKey = "aceimp_ad_" + (videoId || "default");
 
-if (!videoId) {
-    const lastPart =
-    location.pathname.split("/").pop();
+// ==================================
+// STATUS IKLAN
+// ==================================
 
-    if (lastPart && lastPart.endsWith(".mp4")) {
-        videoId = lastPart;
+function hasSeenAd() {
+    return sessionStorage.getItem(adKey) === "yes";
+}
+
+// ==================================
+// SIMPAN POSISI VIDEO
+// ==================================
+
+let resumePosition = 0;
+
+let shown = {
+    5: false,
+    10: false,
+    25: false
+};
+
+function saveVideoState() {
+
+    const state = {
+        time: video.currentTime || resumePosition,
+        shown: shown
+    };
+
+    sessionStorage.setItem(
+        stateKey,
+        JSON.stringify(state)
+    );
+}
+
+function restoreVideoState() {
+
+    const saved = sessionStorage.getItem(stateKey);
+
+    if (!saved) return;
+
+    try {
+
+        const state = JSON.parse(saved);
+
+        resumePosition = Number(state.time) || 0;
+
+        if (state.shown) {
+            shown = {
+                5: !!state.shown[5],
+                10: !!state.shown[10],
+                25: !!state.shown[25]
+            };
+        }
+
+    } catch (error) {
+        console.log("State video tidak dapat dibaca.");
     }
 }
 
-// ===================================
-// LOAD JSON
-// ===================================
+// ==================================
+// LOAD VIDEO JSON
+// ==================================
 
 async function loadVideo() {
 
@@ -466,6 +511,8 @@ async function loadVideo() {
         statusText.textContent =
             "Video: " + selectedVideo.id;
 
+        restoreVideoState();
+
     } catch (error) {
 
         statusText.textContent = error.message;
@@ -473,51 +520,39 @@ async function loadVideo() {
         console.error(error);
 
     }
-
 }
 
 loadVideo();
 
-// ===================================
-// IKLAN ADSTERRA PERTAMA
-// ===================================
+// ==================================
+// PULIHKAN POSISI SETELAH VIDEO SIAP
+// ==================================
 
-function adKey() {
+video.addEventListener("loadedmetadata", function() {
 
-    return "aceimp_ad_seen_" +
-    (videoId || location.pathname);
+    if (
+        resumePosition > 0 &&
+        Number.isFinite(video.duration) &&
+        resumePosition < video.duration
+    ) {
 
-}
-
-function hasSeenAd() {
-
-    return sessionStorage.getItem(adKey()) === "yes";
-
-}
-
-video.addEventListener("play", function() {
-
-    if (!hasSeenAd()) {
-
-        sessionStorage.setItem(adKey(), "yes");
-
-        video.pause();
-
-        location.href = ADSTERRA;
-
-        return;
+        video.currentTime = resumePosition;
 
     }
 
-    overlay.classList.add("hidden");
-
 });
+
+// ==================================
+// ADSTERRA PLAY PERTAMA
+// ==================================
 
 overlay.addEventListener("click", async function() {
 
     if (!hasSeenAd()) {
 
-        sessionStorage.setItem(adKey(), "yes");
+        saveVideoState();
+
+        sessionStorage.setItem(adKey, "yes");
 
         location.href = ADSTERRA;
 
@@ -538,11 +573,15 @@ overlay.addEventListener("click", async function() {
 
 });
 
-// ===================================
-// TAMPILKAN PLAY KETIKA VIDEO PAUSE
-// ===================================
+video.addEventListener("play", function() {
+
+    overlay.classList.add("hidden");
+
+});
 
 video.addEventListener("pause", function() {
+
+    saveVideoState();
 
     if (!video.ended) {
         overlay.classList.remove("hidden");
@@ -556,11 +595,19 @@ video.addEventListener("ended", function() {
 
 });
 
-// ===================================
+// ==================================
 // RANDOM SHOPEE
-// ===================================
+// ==================================
 
 function openRandomShopee() {
+
+    saveVideoState();
+
+    // Tutup modal
+    modal.style.display = "none";
+
+    // Simpan posisi sebelum berpindah
+    video.pause();
 
     const index = Math.floor(
         Math.random() * SHOPEE_LINKS.length
@@ -570,17 +617,11 @@ function openRandomShopee() {
 
 }
 
-// ===================================
+// ==================================
 // POPUP DETIK 5, 10, 25
-// ===================================
+// ==================================
 
 const triggerTimes = [5, 10, 25];
-
-const shown = {
-    5: false,
-    10: false,
-    25: false
-};
 
 video.addEventListener("timeupdate", function() {
 
@@ -592,6 +633,8 @@ video.addEventListener("timeupdate", function() {
         ) {
 
             shown[second] = true;
+
+            saveVideoState();
 
             video.pause();
 
@@ -605,59 +648,109 @@ video.addEventListener("timeupdate", function() {
 
 });
 
-// ===================================
-// DOWNLOAD DAN X
-// KEDUANYA MENUJU SHOPEE
-// ===================================
+// ==================================
+// DOWNLOAD / SHOPEE
+// ==================================
 
 document.getElementById("downloadButton")
 .addEventListener("click", openRandomShopee);
 
-document.getElementById("closeButton")
+document.getElementById("shopButton")
 .addEventListener("click", openRandomShopee);
 
-// ===================================
-// TELEGRAM
-// ===================================
+// ==================================
+// TUTUP MODAL
+// ==================================
 
-document.getElementById("telegram")
-.onclick = function() {
+function closeModal() {
 
-    location.href = TELEGRAM;
+    modal.style.display = "none";
 
-};
+    saveVideoState();
 
-// ===================================
-// UPLOAD DAN KOLEKSI
-// ===================================
+    video.play().catch(function() {
+        overlay.classList.remove("hidden");
+    });
 
-document.getElementById("upload")
-.onclick = function() {
+}
 
-    location.href = TELEGRAM;
+document.getElementById("closeButton")
+.addEventListener("click", closeModal);
 
-};
-
-document.getElementById("collection")
-.onclick = function() {
-
-    location.href = TELEGRAM;
-
-};
-
-// ===================================
-// KEMBALI DARI ADSTERRA
-// ===================================
+// ==================================
+// KEMBALI DARI SHOPEE / ADSTERRA
+// ==================================
 
 window.addEventListener("pageshow", function() {
 
-    if (hasSeenAd()) {
+    modal.style.display = "none";
 
+    if (hasSeenAd()) {
         overlay.classList.remove("hidden");
+    }
+
+    // Pulihkan data video
+    restoreVideoState();
+
+    if (video.readyState >= 1 && resumePosition > 0) {
+
+        video.currentTime = resumePosition;
+
+    }
+
+    // Coba lanjut otomatis setelah kembali
+    if (resumePosition > 0) {
+
+        video.play().then(function() {
+
+            overlay.classList.add("hidden");
+
+        }).catch(function() {
+
+            overlay.classList.remove("hidden");
+
+            statusText.textContent =
+                "Tekan Play untuk melanjutkan video.";
+
+        });
 
     }
 
 });
+
+// Simpan posisi saat halaman ditinggalkan
+window.addEventListener("pagehide", saveVideoState);
+
+document.addEventListener("visibilitychange", function() {
+
+    if (document.visibilityState === "hidden") {
+        saveVideoState();
+    }
+
+});
+
+// ==================================
+// TELEGRAM
+// ==================================
+
+document.getElementById("telegram").onclick =
+function() {
+    location.href = TELEGRAM;
+};
+
+// ==================================
+// UPLOAD DAN KOLEKSI
+// ==================================
+
+document.getElementById("upload").onclick =
+function() {
+    location.href = TELEGRAM;
+};
+
+document.getElementById("collection").onclick =
+function() {
+    location.href = TELEGRAM;
+};
 
 </script>
 
