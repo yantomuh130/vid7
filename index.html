@@ -244,9 +244,9 @@ video {
     <div class="header">
         <div class="logo">aceimp</div>
 
-       <button class="shop-close" id="closeButton" aria-label="Buka Shopee">
-    ×
-</button>
+        <button class="upload" id="upload">
+            Upload
+        </button>
     </div>
 
     <!-- VIDEO -->
@@ -278,8 +278,6 @@ video {
     <div class="status" id="status">
         Memuat video...
     </div>
-
-    <!-- CONTENT -->
 
     <div class="content">
         <h2></h2>
@@ -314,21 +312,17 @@ video {
 
         <h2>Download Video</h2>
 
-        <p>
-            
-        </p>
+        <p></p>
 
         <button class="download" id="downloadButton">
             download
         </button>
 
-        <button class="shop-close" id="closeButton">
+        <button class="shop-close" id="modalCloseButton">
             X
         </button>
 
-        <div class="modal-note">
-            
-        </div>
+        <div class="modal-note"></div>
 
     </div>
 
@@ -420,7 +414,6 @@ function saveState() {
         stateKey,
         JSON.stringify(state)
     );
-
 }
 
 function restoreState() {
@@ -446,7 +439,6 @@ function restoreState() {
     } catch (error) {
         console.log("Status video tidak tersedia.");
     }
-
 }
 
 // ======================================
@@ -505,7 +497,6 @@ async function loadVideo() {
         video.load();
 
         statusText.textContent = "";
-          
 
     } catch (error) {
 
@@ -515,7 +506,6 @@ async function loadVideo() {
         console.error(error);
 
     }
-
 }
 
 // ======================================
@@ -648,20 +638,15 @@ function openRandomShopee() {
 
     if (navigating) return;
 
-    // Simpan posisi video
     saveState();
 
-    // Simpan penanda kembali
     sessionStorage.setItem(pendingKey, "yes");
 
-    // Tutup modal
     modal.style.display = "none";
     popupOpen = false;
 
-    // Hentikan video
     video.pause();
 
-    // Pilih link secara acak
     const index = Math.floor(
         Math.random() * SHOPEE_LINKS.length
     );
@@ -709,13 +694,12 @@ video.addEventListener("timeupdate", function() {
 
 // ======================================
 // TOMBOL DOWNLOAD DAN X
-// KEDUANYA MENUJU SHOPEE
 // ======================================
 
 document.getElementById("downloadButton")
 .addEventListener("click", openRandomShopee);
 
-document.getElementById("closeButton")
+document.getElementById("modalCloseButton")
 .addEventListener("click", openRandomShopee);
 
 // ======================================
@@ -728,10 +712,8 @@ async function resumeAfterReturn() {
         sessionStorage.getItem(pendingKey) !== "yes"
     ) return;
 
-    // Hapus penanda agar tidak mengulang
     sessionStorage.removeItem(pendingKey);
 
-    // Pulihkan posisi
     if (
         resumePosition > 0 &&
         resumePosition < video.duration
