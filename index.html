@@ -317,10 +317,11 @@ video {
         </p>
 
         <button class="download" id="downloadButton">
+            download
         </button>
 
         <button class="shop-close" id="closeButton">
-            
+            X
         </button>
 
         <div class="modal-note">
@@ -501,8 +502,8 @@ async function loadVideo() {
         video.src = cdn.href;
         video.load();
 
-        statusText.textContent =
-            "Video: " + selected.id;
+        statusText.textContent = "";
+          
 
     } catch (error) {
 
