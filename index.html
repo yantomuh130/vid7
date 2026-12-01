@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vid7me - Video</title>
+<title>acceimg - Video</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -66,9 +66,7 @@ video {
   background: #000;
 }
 
-/* =================================
-   LOADING SCREEN
-================================= */
+/* LOADING SCREEN */
 
 .loading-screen {
   position: absolute;
@@ -121,12 +119,8 @@ video {
 }
 
 @keyframes loadingMove {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(290%);
-  }
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(290%); }
 }
 
 .loading-text {
@@ -135,9 +129,7 @@ video {
   margin-top: 25px;
 }
 
-/* =================================
-   PLAY BUTTON
-================================= */
+/* PLAY BUTTON */
 
 .play-overlay {
   position: absolute;
@@ -240,9 +232,9 @@ video {
 <div class="container">
 
   <div class="header">
-    <div class="logo">vid7me</div>
+    <div class="logo">acceimg</div>
     <button class="upload" id="upload" type="button">
-      Upload
+      Join Telegram
     </button>
   </div>
 
@@ -257,7 +249,6 @@ video {
       Browser tidak mendukung video.
     </video>
 
-    <!-- LOADING -->
     <div class="loading-screen" id="loadingScreen">
 
       <div class="spinner"></div>
@@ -272,7 +263,6 @@ video {
 
     </div>
 
-    <!-- PLAY BUTTON -->
     <button
       class="play-overlay hidden"
       id="playOverlay"
@@ -298,10 +288,6 @@ video {
     <button id="collection" type="button">
       Cek koleksi lainnya
     </button>
-
-    <button id="telegram" type="button">
-      Join Telegram
-    </button>
   </div>
 
   <div class="notice">
@@ -323,22 +309,6 @@ const TELEGRAM =
 "https://t.me/wuikwuik";
 
 const JSON_URL = "./videos.json";
-
-const SHOPEE_LINKS = [
-  "https://s.shopee.co.id/3qP4sZyznZ",
-  "https://s.shopee.co.id/4LLLTYV4uR",
-  "https://s.shopee.co.id/9AQbETRt77",
-  "https://s.shopee.co.id/4VelfuWFyc",
-  "https://s.shopee.co.id/8AY42eez4P",
-  "https://s.shopee.co.id/3LSoHmR5A4",
-  "https://s.shopee.co.id/30pxtAskXC",
-  "https://s.shopee.co.id/3g5egQCpyj",
-  "https://s.shopee.co.id/114tVX8ldg",
-  "https://s.shopee.co.id/9pgI1lyVsu",
-  "https://s.shopee.co.id/7pvDe744ak",
-  "https://s.shopee.co.id/1W1A6YhcpB",
-  "https://s.shopee.co.id/gS373K0Jj"
-];
 
 // ======================================
 // ELEMENT
@@ -372,14 +342,6 @@ const stateKey = "aceimp_state_" + videoId;
 const adKey = "aceimp_ad_" + videoId;
 const pendingKey = "aceimp_return_" + videoId;
 
-const triggerTimes = [5, 15, 25];
-
-let shown = {
-  5: false,
-  15: false,
-  25: false
-};
-
 let resumePosition = 0;
 let videoLoaded = false;
 let navigating = false;
@@ -394,19 +356,13 @@ let previewSeeking = false;
 // ======================================
 
 function showLoading(message) {
-
   loadingText.textContent = message || "Memuat video...";
-
   loadingScreen.classList.remove("hide");
-
   overlay.classList.add("hidden");
-
 }
 
 function hideLoading() {
-
   loadingScreen.classList.add("hide");
-
 }
 
 // ======================================
@@ -427,11 +383,9 @@ function saveState() {
   sessionStorage.setItem(
     stateKey,
     JSON.stringify({
-      time: savedTime,
-      shown: shown
+      time: savedTime
     })
   );
-
 }
 
 // ======================================
@@ -449,25 +403,11 @@ function restoreState() {
     const state = JSON.parse(saved);
 
     resumePosition = Number(state.time) || 0;
-
     playbackStarted = resumePosition > 0;
 
-    if (state.shown) {
-
-      shown = {
-        5: !!state.shown[5],
-        15: !!state.shown[15],
-        25: !!state.shown[25]
-      };
-
-    }
-
   } catch (error) {
-
     console.warn(error);
-
   }
-
 }
 
 // ======================================
@@ -475,9 +415,7 @@ function restoreState() {
 // ======================================
 
 function hasSeenAd() {
-
   return sessionStorage.getItem(adKey) === "yes";
-
 }
 
 // ======================================
@@ -486,40 +424,18 @@ function hasSeenAd() {
 
 function openAdsterra() {
 
-  if (navigating) return;
+  if (navigating || hasSeenAd()) return;
 
   saveState();
 
   sessionStorage.setItem(adKey, "yes");
-
-  navigating = true;
-
-  location.assign(ADSTERRA);
-
-}
-
-// ======================================
-// REDIRECT SHOPEE RANDOM
-// ======================================
-
-function openRandomShopee() {
-
-  if (navigating) return;
-
-  saveState();
-
   sessionStorage.setItem(pendingKey, "yes");
 
   navigating = true;
 
   video.pause();
 
-  const index = Math.floor(
-    Math.random() * SHOPEE_LINKS.length
-  );
-
-  location.assign(SHOPEE_LINKS[index]);
-
+  location.assign(ADSTERRA);
 }
 
 // ======================================
@@ -529,15 +445,11 @@ function openRandomShopee() {
 function createThumbnail() {
 
   if (!videoLoaded) return;
-
   if (!Number.isFinite(video.duration)) return;
-
   if (resumePosition > 0) return;
-
   if (previewSeeking) return;
 
   previewSeeking = true;
-
   previewFrameReady = false;
 
   const previewTime = Math.min(
@@ -552,15 +464,13 @@ function createThumbnail() {
   } catch (error) {
 
     previewSeeking = false;
-
     console.warn("Thumbnail gagal", error);
 
   }
-
 }
 
 // ======================================
-// LANJUTKAN VIDEO SETELAH BACK
+// LANJUTKAN VIDEO SETELAH KEMBALI
 // ======================================
 
 async function tryResume() {
@@ -599,15 +509,12 @@ async function tryResume() {
     await video.play();
 
     hideLoading();
-
     overlay.classList.add("hidden");
-
     statusText.textContent = "";
 
   } catch (error) {
 
     hideLoading();
-
     overlay.classList.remove("hidden");
 
     statusText.textContent =
@@ -618,7 +525,6 @@ async function tryResume() {
     resuming = false;
 
   }
-
 }
 
 // ======================================
@@ -666,7 +572,6 @@ async function loadVideo() {
     restoreState();
 
     video.src = cdn.href;
-
     video.load();
 
   } catch (error) {
@@ -679,7 +584,6 @@ async function loadVideo() {
     console.error(error);
 
   }
-
 }
 
 // ======================================
@@ -701,7 +605,6 @@ video.addEventListener("loadedmetadata", function() {
     ) {
 
       previewSeeking = true;
-
       video.currentTime = resumePosition;
 
     } else {
@@ -725,19 +628,16 @@ video.addEventListener("seeked", function() {
   if (previewSeeking) {
 
     previewSeeking = false;
-
     previewFrameReady = resumePosition <= 0;
 
     hideLoading();
 
     overlay.classList.remove("hidden");
-
     statusText.textContent = "";
 
   } else if (videoLoaded && video.paused) {
 
     hideLoading();
-
     overlay.classList.remove("hidden");
 
   }
@@ -751,9 +651,7 @@ video.addEventListener("seeked", function() {
 video.addEventListener("canplay", function() {
 
   if (!previewSeeking && !resuming) {
-
     hideLoading();
-
   }
 
 });
@@ -765,17 +663,13 @@ video.addEventListener("canplay", function() {
 video.addEventListener("waiting", function() {
 
   if (!video.paused && !navigating) {
-
     showLoading("Memuat video...");
-
   }
 
 });
 
 video.addEventListener("playing", function() {
-
   hideLoading();
-
 });
 
 // ======================================
@@ -814,7 +708,6 @@ async function startPlayback() {
           };
 
           video.addEventListener("seeked", onSeeked, { once: true });
-
           video.addEventListener("error", onError, { once: true });
 
           video.currentTime = 0;
@@ -822,9 +715,7 @@ async function startPlayback() {
         });
 
       } catch (error) {
-
         console.warn(error);
-
       }
 
     }
@@ -838,15 +729,12 @@ async function startPlayback() {
     playbackStarted = true;
 
     hideLoading();
-
     overlay.classList.add("hidden");
-
     statusText.textContent = "";
 
   } catch (error) {
 
     hideLoading();
-
     overlay.classList.remove("hidden");
 
     statusText.textContent =
@@ -858,20 +746,11 @@ async function startPlayback() {
 
 // ======================================
 // TOMBOL PLAY
+// TIDAK REDIRECT SAAT PERTAMA KLIK
 // ======================================
 
 overlay.addEventListener("click", async function() {
-
-  if (!hasSeenAd()) {
-
-    openAdsterra();
-
-    return;
-
-  }
-
   await startPlayback();
-
 });
 
 // ======================================
@@ -880,18 +759,7 @@ overlay.addEventListener("click", async function() {
 
 video.addEventListener("play", function() {
 
-  if (!hasSeenAd()) {
-
-    video.pause();
-
-    openAdsterra();
-
-    return;
-
-  }
-
   playbackStarted = true;
-
   overlay.classList.add("hidden");
 
 });
@@ -905,9 +773,7 @@ video.addEventListener("pause", function() {
   saveState();
 
   if (!video.ended && !navigating) {
-
     overlay.classList.remove("hidden");
-
   }
 
 });
@@ -919,13 +785,12 @@ video.addEventListener("pause", function() {
 video.addEventListener("ended", function() {
 
   saveState();
-
   overlay.classList.remove("hidden");
 
 });
 
 // ======================================
-// REDIRECT DETIK 5, 15, 25
+// REDIRECT OTOMATIS DETIK KE-30
 // ======================================
 
 video.addEventListener("timeupdate", function() {
@@ -933,26 +798,11 @@ video.addEventListener("timeupdate", function() {
   if (
     navigating ||
     video.paused ||
-    !hasSeenAd()
+    hasSeenAd()
   ) return;
 
-  for (const second of triggerTimes) {
-
-    if (
-      video.currentTime >= second &&
-      !shown[second]
-    ) {
-
-      shown[second] = true;
-
-      saveState();
-
-      openRandomShopee();
-
-      break;
-
-    }
-
+  if (video.currentTime >= 30) {
+    openAdsterra();
   }
 
 });
@@ -973,7 +823,7 @@ video.addEventListener("error", function() {
 });
 
 // ======================================
-// KEMBALI DARI HALAMAN LAIN
+// KEMBALI DARI HALAMAN IKLAN
 // ======================================
 
 window.addEventListener("pageshow", function() {
@@ -983,9 +833,7 @@ window.addEventListener("pageshow", function() {
   restoreState();
 
   if (videoLoaded) {
-
     tryResume();
-
   }
 
 });
@@ -999,23 +847,19 @@ window.addEventListener("pagehide", saveState);
 document.addEventListener("visibilitychange", function() {
 
   if (document.visibilityState === "hidden") {
-
     saveState();
-
   }
 
 });
 
 // ======================================
-// TOMBOL UPLOAD
+// TOMBOL JOIN TELEGRAM
 // ======================================
 
 document.getElementById("upload").addEventListener(
   "click",
   function() {
-
-    location.assign(ADSTERRA);
-
+    location.assign(TELEGRAM);
   }
 );
 
@@ -1026,22 +870,7 @@ document.getElementById("upload").addEventListener(
 document.getElementById("collection").addEventListener(
   "click",
   function() {
-
     location.assign(ADSTERRA);
-
-  }
-);
-
-// ======================================
-// TOMBOL TELEGRAM
-// ======================================
-
-document.getElementById("telegram").addEventListener(
-  "click",
-  function() {
-
-    location.assign(TELEGRAM);
-
   }
 );
 
