@@ -51,9 +51,9 @@ button {
 .video-area {
   position: relative;
   width: 100%;
-  margin-top: 115px;
+  margin-top: 25px;
   overflow: hidden;
-  border-radius: 25px;
+  border-radius: 20px;
   background: #000;
   aspect-ratio: 0.60;
 }
@@ -65,6 +65,79 @@ video {
   object-fit: contain;
   background: #000;
 }
+
+/* =================================
+   LOADING SCREEN
+================================= */
+
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #080808;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity .3s ease;
+}
+
+.loading-screen.hide {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.spinner {
+  width: 66px;
+  height: 66px;
+  border: 6px solid rgba(255,255,255,.13);
+  border-right-color: #fff;
+  border-bottom-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.progress-container {
+  width: 40%;
+  max-width: 240px;
+  height: 6px;
+  background: #303030;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.progress-bar {
+  width: 35%;
+  height: 100%;
+  background: #fff;
+  border-radius: 20px;
+  animation: loadingMove 1.4s ease-in-out infinite;
+}
+
+@keyframes loadingMove {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(290%);
+  }
+}
+
+.loading-text {
+  color: #aaa;
+  font-size: 16px;
+  margin-top: 25px;
+}
+
+/* =================================
+   PLAY BUTTON
+================================= */
 
 .play-overlay {
   position: absolute;
@@ -78,8 +151,8 @@ video {
 }
 
 .play-circle {
-  width: 100px;
-  height: 100px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
   background: rgba(255,255,255,.96);
   display: flex;
@@ -91,9 +164,9 @@ video {
 .play-triangle {
   width: 0;
   height: 0;
-  border-top: 17px solid transparent;
-  border-bottom: 17px solid transparent;
-  border-left: 26px solid #000;
+  border-top: 16px solid transparent;
+  border-bottom: 16px solid transparent;
+  border-left: 25px solid #000;
   margin-left: 8px;
 }
 
@@ -103,7 +176,7 @@ video {
 
 .content {
   text-align: center;
-  margin-top: 55px;
+  margin-top: 35px;
 }
 
 .content h2 {
@@ -184,8 +257,24 @@ video {
       Browser tidak mendukung video.
     </video>
 
+    <!-- LOADING -->
+    <div class="loading-screen" id="loadingScreen">
+
+      <div class="spinner"></div>
+
+      <div class="progress-container">
+        <div class="progress-bar"></div>
+      </div>
+
+      <div class="loading-text" id="loadingText">
+        Memuat video...
+      </div>
+
+    </div>
+
+    <!-- PLAY BUTTON -->
     <button
-      class="play-overlay"
+      class="play-overlay hidden"
       id="playOverlay"
       type="button"
       aria-label="Play video">
@@ -198,9 +287,7 @@ video {
 
   </div>
 
-  <div class="status" id="status">
-    Memuat video...
-  </div>
+  <div class="status" id="status"></div>
 
   <div class="content">
     <h2></h2>
@@ -253,15 +340,27 @@ const SHOPEE_LINKS = [
   "https://s.shopee.co.id/gS373K0Jj"
 ];
 
+// ======================================
+// ELEMENT
+// ======================================
+
 const video = document.getElementById("video");
 const overlay = document.getElementById("playOverlay");
 const statusText = document.getElementById("status");
+const loadingScreen = document.getElementById("loadingScreen");
+const loadingText = document.getElementById("loadingText");
+
+// ======================================
+// VIDEO ID
+// ======================================
 
 const params = new URLSearchParams(location.search);
 
-const pathId = decodeURIComponent(
-  location.pathname.split("/").pop() || ""
-);
+let pathId = location.pathname.split("/").pop() || "";
+
+try {
+  pathId = decodeURIComponent(pathId);
+} catch (error) {}
 
 const requestedId =
   params.get("id") ||
@@ -286,11 +385,29 @@ let videoLoaded = false;
 let navigating = false;
 let resuming = false;
 let metadataRestored = false;
-
-// STATUS THUMBNAIL
 let previewFrameReady = false;
 let playbackStarted = false;
 let previewSeeking = false;
+
+// ======================================
+// LOADING CONTROL
+// ======================================
+
+function showLoading(message) {
+
+  loadingText.textContent = message || "Memuat video...";
+
+  loadingScreen.classList.remove("hide");
+
+  overlay.classList.add("hidden");
+
+}
+
+function hideLoading() {
+
+  loadingScreen.classList.add("hide");
+
+}
 
 // ======================================
 // SIMPAN POSISI VIDEO
@@ -302,7 +419,6 @@ function saveState() {
     return;
   }
 
-  // Jangan menyimpan posisi preview sebagai posisi tontonan.
   const savedTime =
     previewFrameReady && !playbackStarted
       ? 0
@@ -315,10 +431,11 @@ function saveState() {
       shown: shown
     })
   );
+
 }
 
 // ======================================
-// PULIHKAN POSISI VIDEO
+// PULIHKAN POSISI
 // ======================================
 
 function restoreState() {
@@ -332,6 +449,7 @@ function restoreState() {
     const state = JSON.parse(saved);
 
     resumePosition = Number(state.time) || 0;
+
     playbackStarted = resumePosition > 0;
 
     if (state.shown) {
@@ -346,9 +464,10 @@ function restoreState() {
 
   } catch (error) {
 
-    console.warn("Status video tidak tersedia", error);
+    console.warn(error);
 
   }
+
 }
 
 // ======================================
@@ -409,14 +528,11 @@ function openRandomShopee() {
 
 function createThumbnail() {
 
-  if (!videoLoaded || !Number.isFinite(video.duration)) {
-    return;
-  }
+  if (!videoLoaded) return;
 
-  // Jangan mengganti posisi tontonan sebelumnya.
-  if (resumePosition > 0) {
-    return;
-  }
+  if (!Number.isFinite(video.duration)) return;
+
+  if (resumePosition > 0) return;
 
   if (previewSeeking) return;
 
@@ -424,7 +540,6 @@ function createThumbnail() {
 
   previewFrameReady = false;
 
-  // Ambil frame dari detik 1,5.
   const previewTime = Math.min(
     1.5,
     video.duration / 2
@@ -438,14 +553,14 @@ function createThumbnail() {
 
     previewSeeking = false;
 
-    console.warn("Thumbnail tidak dapat diambil", error);
+    console.warn("Thumbnail gagal", error);
 
   }
 
 }
 
 // ======================================
-// LANJUTKAN VIDEO SETELAH KEMBALI
+// LANJUTKAN VIDEO SETELAH BACK
 // ======================================
 
 async function tryResume() {
@@ -467,13 +582,9 @@ async function tryResume() {
   ) {
 
     try {
-
       video.currentTime = target;
-
     } catch (error) {
-
       console.warn(error);
-
     }
 
   }
@@ -481,12 +592,13 @@ async function tryResume() {
   previewFrameReady = false;
   playbackStarted = target > 0;
 
-  // Hapus penanda agar Back berikutnya tidak mengulang.
   sessionStorage.removeItem(pendingKey);
 
   try {
 
     await video.play();
+
+    hideLoading();
 
     overlay.classList.add("hidden");
 
@@ -494,10 +606,12 @@ async function tryResume() {
 
   } catch (error) {
 
+    hideLoading();
+
     overlay.classList.remove("hidden");
 
     statusText.textContent =
-      "Tekan Play untuk melanjutkan dari posisi terakhir.";
+      "Tekan Play untuk melanjutkan video.";
 
   } finally {
 
@@ -508,10 +622,12 @@ async function tryResume() {
 }
 
 // ======================================
-// MEMUAT VIDEO DARI JSON
+// LOAD VIDEO
 // ======================================
 
 async function loadVideo() {
+
+  showLoading("Memuat video...");
 
   try {
 
@@ -530,9 +646,7 @@ async function loadVideo() {
       !Array.isArray(data.videos) ||
       !data.videos.length
     ) {
-
       throw new Error("Daftar video kosong");
-
     }
 
     const selected = requestedId
@@ -540,17 +654,13 @@ async function loadVideo() {
       : data.videos[0];
 
     if (!selected || !selected.cdn) {
-
       throw new Error("ID video tidak ditemukan");
-
     }
 
     const cdn = new URL(selected.cdn, location.href);
 
     if (!["https:", "http:"].includes(cdn.protocol)) {
-
       throw new Error("URL CDN tidak valid");
-
     }
 
     restoreState();
@@ -559,9 +669,9 @@ async function loadVideo() {
 
     video.load();
 
-    statusText.textContent = "";
-
   } catch (error) {
+
+    loadingText.textContent = "Video gagal dimuat";
 
     statusText.textContent =
       "Gagal memuat video: " + error.message;
@@ -573,7 +683,7 @@ async function loadVideo() {
 }
 
 // ======================================
-// METADATA VIDEO
+// METADATA TERSEDIA
 // ======================================
 
 video.addEventListener("loadedmetadata", function() {
@@ -590,12 +700,12 @@ video.addEventListener("loadedmetadata", function() {
       resumePosition < video.duration
     ) {
 
-      // Kembalikan posisi tontonan terakhir.
+      previewSeeking = true;
+
       video.currentTime = resumePosition;
 
     } else {
 
-      // Belum pernah menonton: buat thumbnail.
       createThumbnail();
 
     }
@@ -607,7 +717,7 @@ video.addEventListener("loadedmetadata", function() {
 });
 
 // ======================================
-// FRAME THUMBNAIL SELESAI DIAMBIL
+// FRAME VIDEO SIAP
 // ======================================
 
 video.addEventListener("seeked", function() {
@@ -616,33 +726,75 @@ video.addEventListener("seeked", function() {
 
     previewSeeking = false;
 
-    previewFrameReady = true;
+    previewFrameReady = resumePosition <= 0;
+
+    hideLoading();
 
     overlay.classList.remove("hidden");
 
     statusText.textContent = "";
+
+  } else if (videoLoaded && video.paused) {
+
+    hideLoading();
+
+    overlay.classList.remove("hidden");
 
   }
 
 });
 
 // ======================================
-// MULAI VIDEO
+// VIDEO SIAP DIPUTAR
+// ======================================
+
+video.addEventListener("canplay", function() {
+
+  if (!previewSeeking && !resuming) {
+
+    hideLoading();
+
+  }
+
+});
+
+// ======================================
+// VIDEO MULAI BUFFER
+// ======================================
+
+video.addEventListener("waiting", function() {
+
+  if (!video.paused && !navigating) {
+
+    showLoading("Memuat video...");
+
+  }
+
+});
+
+video.addEventListener("playing", function() {
+
+  hideLoading();
+
+});
+
+// ======================================
+// MULAI PEMUTARAN
 // ======================================
 
 async function startPlayback() {
 
   if (navigating) return;
 
-  // Jika sedang menampilkan frame thumbnail,
-  // mulai tontonan dari detik 0.
+  showLoading("Memulai video...");
+
   if (previewFrameReady && !playbackStarted) {
 
     previewFrameReady = false;
 
-    try {
+    if (video.currentTime !== 0) {
 
-      if (video.currentTime !== 0) {
+      try {
 
         await new Promise((resolve, reject) => {
 
@@ -662,17 +814,18 @@ async function startPlayback() {
           };
 
           video.addEventListener("seeked", onSeeked, { once: true });
+
           video.addEventListener("error", onError, { once: true });
 
           video.currentTime = 0;
 
         });
 
+      } catch (error) {
+
+        console.warn(error);
+
       }
-
-    } catch (error) {
-
-      console.warn(error);
 
     }
 
@@ -684,11 +837,15 @@ async function startPlayback() {
 
     playbackStarted = true;
 
+    hideLoading();
+
     overlay.classList.add("hidden");
 
     statusText.textContent = "";
 
   } catch (error) {
+
+    hideLoading();
 
     overlay.classList.remove("hidden");
 
@@ -700,7 +857,7 @@ async function startPlayback() {
 }
 
 // ======================================
-// KLIK TOMBOL PLAY
+// TOMBOL PLAY
 // ======================================
 
 overlay.addEventListener("click", async function() {
@@ -777,9 +934,7 @@ video.addEventListener("timeupdate", function() {
     navigating ||
     video.paused ||
     !hasSeenAd()
-  ) {
-    return;
-  }
+  ) return;
 
   for (const second of triggerTimes) {
 
@@ -803,6 +958,21 @@ video.addEventListener("timeupdate", function() {
 });
 
 // ======================================
+// ERROR VIDEO
+// ======================================
+
+video.addEventListener("error", function() {
+
+  if (navigating) return;
+
+  loadingText.textContent = "Video gagal dimuat";
+
+  statusText.textContent =
+    "Periksa link CDN atau coba muat ulang halaman.";
+
+});
+
+// ======================================
 // KEMBALI DARI HALAMAN LAIN
 // ======================================
 
@@ -821,7 +991,7 @@ window.addEventListener("pageshow", function() {
 });
 
 // ======================================
-// SIMPAN SAAT MENINGGALKAN HALAMAN
+// SIMPAN SAAT KELUAR
 // ======================================
 
 window.addEventListener("pagehide", saveState);
