@@ -114,6 +114,8 @@ footer{text-align:center;color:#666e7d;font-size:12px;margin-top:32px}
 </div>
 <script>
 const JSON_URL="./videos.json";
+// Views lokal: disimpan di browser/perangkat masing-masing pengunjung.
+const LOCAL_VIEWS_KEY="vid7me_local_views_v1";
 const TELEGRAM="https://t.me/wuikwuik";
 const ADSTERRA="https://asiafilm.org/4/41e44570bf911dad65744e3602e2a99f";
 const $=id=>document.getElementById(id);
@@ -151,7 +153,7 @@ function renderVideos(){
   $("videoGrid").innerHTML=list.length?list.map(v=>`
     <article class="video-card" data-id="${safeText(v.id)}">
       <div class="thumb"><video muted playsinline preload="metadata" src="${safeText(v.cdn)}#t=1"></video></div>
-      <div class="card-info"><div class="card-title">${safeText(v.id.replace(/\.mp4$/i,""))}</div><div class="card-sub">Video · ${safeText(folderOf(v))}</div></div>
+      <div class="card-info"><div class="card-title">${safeText(v.id.replace(/\.mp4$/i,""))}</div><div class="card-sub"><span class="view-count" data-view-id="${safeText(v.id)}">${getLocalViews(v.id).toLocaleString("id-ID")} kali ditonton</span></div></div>
     </article>`).join(""):`<div class="empty">Video tidak ditemukan.</div>`;
   $("videoGrid").querySelectorAll(".video-card").forEach(card=>card.onclick=()=>openPlayer(card.dataset.id));
 }
@@ -167,6 +169,28 @@ function renderCollections(){
     </article>`).join(""):`<div class="empty">Koleksi tidak ditemukan.</div>`;
   $("collectionGrid").querySelectorAll(".folder-card").forEach(card=>card.onclick=()=>{
     activeCollection=card.dataset.folder;$("searchInput").value="";showTab("video");renderVideos();
+  });
+}
+function readLocalViews(){
+  try{return JSON.parse(localStorage.getItem(LOCAL_VIEWS_KEY)||"{}")}catch(e){return {}}
+}
+function getLocalViews(id){
+  const views=readLocalViews();
+  return Number(views[id])||0;
+}
+function countLocalViewOnce(){
+  const id=player.dataset.id;
+  if(!id)return;
+  const sessionKey="vid7me_local_counted_"+id;
+  if(sessionStorage.getItem(sessionKey)==="yes")return;
+  const views=readLocalViews();
+  views[id]=(Number(views[id])||0)+1;
+  try{
+    localStorage.setItem(LOCAL_VIEWS_KEY,JSON.stringify(views));
+    sessionStorage.setItem(sessionKey,"yes");
+  }catch(e){console.warn("Penyimpanan views lokal tidak tersedia",e)}
+  document.querySelectorAll(`[data-view-id="${CSS.escape(id)}"]`).forEach(el=>{
+    el.textContent=`${views[id].toLocaleString("id-ID")} kali ditonton`;
   });
 }
 async function loadLibrary(){
@@ -193,8 +217,11 @@ function renderRoute(){
   $("homePage").style.display=onPlayer?"none":"block";
   $("playerPage").style.display=onPlayer?"block":"none";
   if(onPlayer&&$("player").dataset.id!==item.id){
-    $("player").dataset.id=item.id;$("player").src=item.cdn;$("player").load();
-    $("loading").classList.remove("hide");$("loadingText").textContent="Memuat video...";
+    $("player").dataset.id=item.id;
+    $("player").src=item.cdn;
+    $("player").load();
+    $("loading").classList.remove("hide");
+    $("loadingText").textContent="Memuat video...";
     $("playOverlay").classList.remove("hidden");
     $("playerStatus").textContent="";
   }
@@ -202,21 +229,85 @@ function renderRoute(){
 }
 $("backButton").onclick=()=>{history.pushState({page:"home"},"",location.pathname);renderRoute()};
 window.addEventListener("popstate",renderRoute);
+
 const player=$("player");
+let restoreInProgress=false;
+let pendingResume=false;
+function stateKey(){return "vid7me_state_"+(player.dataset.id||"");}
+function pendingKey(){return "vid7me_pending_"+(player.dataset.id||"");}
+function savePlayerState(){
+  if(!player.dataset.id || !Number.isFinite(player.currentTime))return;
+  try{
+    sessionStorage.setItem(stateKey(),JSON.stringify({
+      time:player.currentTime,
+      wasPlaying:!player.paused && !player.ended
+    }));
+  }catch(e){}
+}
+function markAdAndRedirect(){
+  if(!player.dataset.id)return;
+  const adKey="vid7me_ad_"+player.dataset.id;
+  if(sessionStorage.getItem(adKey)==="yes")return;
+  savePlayerState();
+  sessionStorage.setItem(pendingKey(),"yes");
+  sessionStorage.setItem(adKey,"yes");
+  location.assign(ADSTERRA);
+}
+async function resumeAfterAd(){
+  if(restoreInProgress || !player.dataset.id || !player.readyState)return;
+  if(sessionStorage.getItem(pendingKey())!=="yes")return;
+  restoreInProgress=true;
+  try{
+    let saved={time:0,wasPlaying:true};
+    try{saved=JSON.parse(sessionStorage.getItem(stateKey())||'{"time":0,"wasPlaying":true}')}catch(e){}
+    const target=Math.max(0,Number(saved.time)||0);
+    if(target>0 && Number.isFinite(player.duration) && target<player.duration){
+      await new Promise(resolve=>{
+        const done=()=>resolve();
+        player.addEventListener("seeked",done,{once:true});
+        player.currentTime=target;
+        setTimeout(done,1200);
+      });
+    }
+    sessionStorage.removeItem(pendingKey());
+    if(saved.wasPlaying!==false){
+      try{
+        await player.play();
+        $("playOverlay").classList.add("hidden");
+        $("playerStatus").textContent="";
+      }catch(e){
+        $("playOverlay").classList.remove("hidden");
+        $("playerStatus").textContent="Video siap dilanjutkan. Tekan Play jika pemutaran tidak dimulai otomatis.";
+      }
+    }else{
+      $("playOverlay").classList.remove("hidden");
+    }
+  }finally{restoreInProgress=false}
+}
 function hideLoading(){$("loading").classList.add("hide")}
 function showLoading(msg){$("loadingText").textContent=msg;$("loading").classList.remove("hide")}
-player.addEventListener("loadeddata",()=>{hideLoading();$("playOverlay").classList.remove("hidden")});
-player.addEventListener("canplay",hideLoading);
+player.addEventListener("loadedmetadata",()=>{
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(stateKey())||"null");
+    if(saved && saved.time>0 && sessionStorage.getItem(pendingKey())!=="yes" && player.currentTime===0){
+      player.currentTime=Math.min(saved.time,Math.max(0,player.duration-0.5));
+    }
+  }catch(e){}
+  resumeAfterAd();
+});
+player.addEventListener("loadeddata",()=>{hideLoading();$("playOverlay").classList.remove("hidden");resumeAfterAd()});
+player.addEventListener("canplay",()=>{hideLoading();resumeAfterAd()});
+player.addEventListener("timeupdate",savePlayerState);
+player.addEventListener("pause",savePlayerState);
 player.addEventListener("waiting",()=>{if(!player.paused)showLoading("Memuat video...")});
-player.addEventListener("playing",()=>{$("loading").classList.add("hide");$("playOverlay").classList.add("hidden")});
+player.addEventListener("playing",()=>{$("loading").classList.add("hide");$("playOverlay").classList.add("hidden");countLocalViewOnce()});
 player.addEventListener("pause",()=>{if(!player.ended)$("playOverlay").classList.remove("hidden")});
 player.addEventListener("error",()=>{$("loadingText").textContent="Video gagal dimuat";$("playerStatus").textContent="Periksa link CDN atau coba lagi."});
+
 async function playVideo(){
-  // Iklan hanya dibuka setelah tindakan Play pertama; setelah kembali, pengguna dapat memutar video.
-  const key="vid7me_ad_"+player.dataset.id;
-  if(sessionStorage.getItem(key)!=="yes"){
-    sessionStorage.setItem(key,"yes");
-    location.assign(ADSTERRA);
+  const adKey="vid7me_ad_"+player.dataset.id;
+  if(sessionStorage.getItem(adKey)!=="yes"){
+    markAdAndRedirect();
     return;
   }
   try{await player.play();$("playOverlay").classList.add("hidden")}
@@ -224,10 +315,18 @@ async function playVideo(){
 }
 $("playOverlay").onclick=playVideo;
 player.addEventListener("play",()=>{
-  const key="vid7me_ad_"+player.dataset.id;
-  if(sessionStorage.getItem(key)!=="yes"){player.pause();sessionStorage.setItem(key,"yes");location.assign(ADSTERRA)}
+  const adKey="vid7me_ad_"+player.dataset.id;
+  if(sessionStorage.getItem(adKey)!=="yes"){
+    player.pause();
+    markAdAndRedirect();
+  }
 });
-window.addEventListener("pageshow",()=>{if(player.dataset.id&&player.paused&&player.currentTime>0){$("playOverlay").classList.remove("hidden")}});
+window.addEventListener("pagehide",savePlayerState);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")savePlayerState()});
+window.addEventListener("pageshow",()=>{
+  renderRoute();
+  if(sessionStorage.getItem(pendingKey())==="yes")resumeAfterAd();
+});
 loadLibrary();
 </script>
 </body>
