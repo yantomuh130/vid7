@@ -3,75 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Redirect - aceimp</title>
-
+<meta name="theme-color" content="#090b10">
+<title>Halaman Tidak Ditemukan - vid7me</title>
 <style>
-body {
-    margin: 0;
-    background: #fff;
-    font-family: Arial, sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    text-align: center;
-    color: #171923;
-}
-
-.box {
-    padding: 25px;
-}
-
-h2 {
-    font-size: 25px;
-}
-
-p {
-    color: #888;
-}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b10;color:#f4f6fb;font-family:Arial,Helvetica,sans-serif}
+main{width:min(100%,460px);text-align:center}
+.logo{font-size:34px;font-weight:800;letter-spacing:-1.8px;margin-bottom:42px}
+.logo span{color:#a78bfa}
+.code{font-size:clamp(76px,20vw,112px);font-weight:800;letter-spacing:-6px;line-height:1;color:#a78bfa}
+h1{font-size:23px;margin:18px 0 10px}
+p{color:#9299a8;line-height:1.6;font-size:14px;margin:0 auto 28px;max-width:340px}
+a{display:inline-block;text-decoration:none;background:#eee9ff;color:#21143e;padding:14px 24px;border-radius:999px;font-weight:700}
+.small{margin-top:30px;color:#626b7b;font-size:12px}
 </style>
 </head>
-
 <body>
-
-<div class="box">
-    <h2>aceimp</h2>
-    <p>Mengalihkan ke halaman video...</p>
-</div>
-
-<script>
-
-(function() {
-
-    const path = location.pathname;
-
-    const parts = path.split("/");
-    const requestedId = decodeURIComponent(
-        parts[parts.length - 1]
-    );
-
-    const basePath = path.substring(
-        0,
-        path.lastIndexOf("/") + 1
-    );
-
-    const indexURL = new URL(
-        basePath + "index.html",
-        location.origin
-    );
-
-    if (
-        requestedId &&
-        requestedId.endsWith(".mp4")
-    ) {
-        indexURL.searchParams.set("id", requestedId);
-    }
-
-    location.replace(indexURL.href);
-
-})();
-
-</script>
-
+<main>
+  <div class="logo">vid7<span>me</span></div>
+  <div class="code">404</div>
+  <h1>Halaman tidak ditemukan</h1>
+  <p>Maaf, halaman yang kamu cari tidak tersedia atau alamatnya sudah berubah.</p>
+  <a href="/">Kembali ke Beranda</a>
+  <div class="small">vid7me · Enjoy Watching</div>
+</main>
 </body>
 </html>
