@@ -3,29 +3,452 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090b10">
-<title>Halaman Tidak Ditemukan - vid7me</title>
+<meta name="theme-color" content="#ffffff">
+<title>vid7me - Video</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b10;color:#f4f6fb;font-family:Arial,Helvetica,sans-serif}
-main{width:min(100%,460px);text-align:center}
-.logo{font-size:34px;font-weight:800;letter-spacing:-1.8px;margin-bottom:42px}
-.logo span{color:#a78bfa}
-.code{font-size:clamp(76px,20vw,112px);font-weight:800;letter-spacing:-6px;line-height:1;color:#a78bfa}
-h1{font-size:23px;margin:18px 0 10px}
-p{color:#9299a8;line-height:1.6;font-size:14px;margin:0 auto 28px;max-width:340px}
-a{display:inline-block;text-decoration:none;background:#eee9ff;color:#21143e;padding:14px 24px;border-radius:999px;font-weight:700}
-.small{margin-top:30px;color:#626b7b;font-size:12px}
+
+body{
+  margin:0;
+  background:#fff;
+  color:#171923;
+  font-family:Arial,sans-serif;
+}
+
+.container{
+  max-width:680px;
+  margin:auto;
+  padding:20px 16px;
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logo{
+  font-size:35px;
+  font-weight:500;
+  letter-spacing:-1px;
+}
+
+button{
+  cursor:pointer;
+  font-family:Arial,sans-serif;
+}
+
+.telegram{
+  background:#111827;
+  color:#fff;
+  border:0;
+  padding:16px 22px;
+  border-radius:40px;
+  font-size:15px;
+}
+
+.video-area{
+  position:relative;
+  width:100%;
+  margin-top:25px;
+  overflow:hidden;
+  border-radius:23px;
+  background:#000;
+  aspect-ratio:.68;
+}
+
+video{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:contain;
+  background:#000;
+}
+
+.loading{
+  position:absolute;
+  inset:0;
+  z-index:5;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  transition:opacity .3s;
+}
+
+.loading.hide{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+
+.spinner{
+  position:relative;
+  width:76px;
+  height:76px;
+  animation:spin 1.1s linear infinite;
+}
+
+.spinner span{
+  position:absolute;
+  left:50%;
+  top:0;
+  width:9px;
+  height:9px;
+  margin-left:-4.5px;
+  border-radius:50%;
+  background:#ff69b4;
+  box-shadow:0 0 8px rgba(255,105,180,.5);
+  transform-origin:4.5px 38px;
+}
+
+.spinner span:nth-child(1){transform:rotate(0deg);opacity:1}
+.spinner span:nth-child(2){transform:rotate(30deg);opacity:.93}
+.spinner span:nth-child(3){transform:rotate(60deg);opacity:.86}
+.spinner span:nth-child(4){transform:rotate(90deg);opacity:.79}
+.spinner span:nth-child(5){transform:rotate(120deg);opacity:.72}
+.spinner span:nth-child(6){transform:rotate(150deg);opacity:.65}
+.spinner span:nth-child(7){transform:rotate(180deg);opacity:.58}
+.spinner span:nth-child(8){transform:rotate(210deg);opacity:.51}
+.spinner span:nth-child(9){transform:rotate(240deg);opacity:.44}
+.spinner span:nth-child(10){transform:rotate(270deg);opacity:.37}
+.spinner span:nth-child(11){transform:rotate(300deg);opacity:.30}
+.spinner span:nth-child(12){transform:rotate(330deg);opacity:.23}
+
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+
+.loading-text{
+  color:#ff85c2;
+  font-size:16px;
+  margin-top:27px;
+  letter-spacing:2px;
+}
+
+.progress-container{
+  width:104px;
+  height:5px;
+  background:#63334d;
+  border-radius:10px;
+  overflow:hidden;
+  margin-top:8px;
+}
+
+.progress-bar{
+  width:70%;
+  height:100%;
+  background:#ff69b4;
+  animation:move 1.4s ease-in-out infinite;
+}
+
+@keyframes move{
+  0%{transform:translateX(-110%)}
+  100%{transform:translateX(160%)}
+}
+
+.play-overlay{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:transparent;
+  border:0;
+  z-index:2;
+}
+
+.play-overlay.hidden{display:none}
+
+.play-circle{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.play-triangle{
+  width:0;
+  height:0;
+  border-top:16px solid transparent;
+  border-bottom:16px solid transparent;
+  border-left:24px solid #000;
+  margin-left:8px;
+}
+
+.status{
+  text-align:center;
+  font-size:13px;
+  color:#999;
+  margin-top:12px;
+}
+
+.ad-banner{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  margin:20px auto;
+}
+
+.ad-banner-320{min-height:50px}
+
+.buttons{
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+  margin-top:30px;
+}
+
+.buttons button{
+  width:100%;
+  padding:21px 12px;
+  border:1px solid #dce1e7;
+  border-radius:15px;
+  background:#f9fafb;
+  color:#3976d5;
+  font-size:17px;
+}
+
+.notice{
+  text-align:center;
+  margin-top:25px;
+  color:#999;
+  font-size:13px;
+}
+
+@media(max-width:480px){
+  .play-circle{
+    width:78px;
+    height:78px;
+  }
+}
 </style>
 </head>
+
 <body>
-<main>
-  <div class="logo">vid7<span>me</span></div>
-  <div class="code">404</div>
-  <h1>Halaman tidak ditemukan</h1>
-  <p>Maaf, halaman yang kamu cari tidak tersedia atau alamatnya sudah berubah.</p>
-  <a href="/">Kembali ke Beranda</a>
-  <div class="small">vid7me · Enjoy Watching</div>
-</main>
+
+<div class="container">
+
+  <div class="header">
+    <div class="logo">vid7me</div>
+    <button class="telegram" id="telegram">
+      Join Telegram
+    </button>
+  </div>
+
+  <div class="ad-banner ad-banner-320"></div>
+
+  <div class="video-area">
+
+    <video
+      id="video"
+      controls
+      controlsList="nodownload"
+      disablepictureinpicture
+      playsinline
+      webkit-playsinline
+      preload="metadata">
+      Browser tidak mendukung video.
+    </video>
+
+    <div class="loading" id="loading">
+      <div class="spinner">
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="loading-text">LOADING ...</div>
+
+      <div class="progress-container">
+        <div class="progress-bar"></div>
+      </div>
+    </div>
+
+    <button class="play-overlay" id="playOverlay">
+      <span class="play-circle">
+        <span class="play-triangle"></span>
+      </span>
+    </button>
+
+  </div>
+
+  <div class="status" id="status">Memuat video...</div>
+
+  <div class="ad-banner"></div>
+
+  <div class="buttons">
+    <button id="homeButton">Kembali ke Beranda</button>
+  </div>
+
+  <div class="notice">vid7me · Enjoy Watching</div>
+
+</div>
+
+<script>
+const JSON_URL="./videos.json";
+const TELEGRAM="https://t.me/wuikwuik";
+
+const video=document.getElementById("video");
+const overlay=document.getElementById("playOverlay");
+const loading=document.getElementById("loading");
+const statusText=document.getElementById("status");
+
+let currentId="";
+let loaded=false;
+
+const params=new URLSearchParams(location.search);
+
+function hideLoading(){
+  loading.classList.add("hide");
+}
+
+function showLoading(){
+  loading.classList.remove("hide");
+}
+
+function stateKey(){
+  return "vid7me_state_"+currentId;
+}
+
+function saveState(){
+  if(!loaded || !currentId)return;
+
+  try{
+    sessionStorage.setItem(
+      stateKey(),
+      JSON.stringify({time:video.currentTime})
+    );
+  }catch(e){}
+}
+
+async function loadVideo(){
+
+  try{
+
+    const response=await fetch(JSON_URL,{
+      cache:"no-store"
+    });
+
+    if(!response.ok){
+      throw new Error("Daftar video tidak ditemukan");
+    }
+
+    const data=await response.json();
+
+    if(!Array.isArray(data.videos)){
+      throw new Error("Format videos.json tidak valid");
+    }
+
+    const requestedId=params.get("id");
+
+    const selected=requestedId
+      ?data.videos.find(v=>v.id===requestedId)
+      :null;
+
+    if(!selected){
+      throw new Error("Video tidak ditemukan");
+    }
+
+    currentId=selected.id;
+
+    const url=new URL(selected.cdn,location.href);
+
+    if(!["https:","http:"].includes(url.protocol)){
+      throw new Error("Link video tidak valid");
+    }
+
+    video.src=url.href;
+    video.load();
+
+  }catch(error){
+
+    hideLoading();
+    statusText.textContent=error.message;
+
+  }
+}
+
+video.addEventListener("loadedmetadata",function(){
+
+  loaded=true;
+
+  try{
+    const saved=JSON.parse(
+      sessionStorage.getItem(stateKey())||"null"
+    );
+
+    if(saved && saved.time>0 &&
+       saved.time<video.duration){
+      video.currentTime=saved.time;
+    }
+  }catch(e){}
+
+});
+
+video.addEventListener("canplay",function(){
+  hideLoading();
+  if(video.paused){
+    overlay.classList.remove("hidden");
+  }
+});
+
+video.addEventListener("playing",function(){
+  hideLoading();
+  overlay.classList.add("hidden");
+  statusText.textContent="";
+});
+
+video.addEventListener("waiting",function(){
+  if(!video.paused)showLoading();
+});
+
+video.addEventListener("timeupdate",saveState);
+video.addEventListener("pause",saveState);
+window.addEventListener("pagehide",saveState);
+
+video.addEventListener("error",function(){
+  hideLoading();
+  statusText.textContent="Video gagal dimuat. Periksa link CDN.";
+});
+
+overlay.addEventListener("click",async function(){
+
+  try{
+    await video.play();
+    overlay.classList.add("hidden");
+  }catch(e){
+    statusText.textContent="Tekan tombol Play pada video.";
+  }
+
+});
+
+video.addEventListener("pause",function(){
+  if(!video.ended){
+    overlay.classList.remove("hidden");
+  }
+});
+
+document.getElementById("telegram").onclick=function(){
+  window.open(TELEGRAM,"_blank","noopener");
+};
+
+document.getElementById("homeButton").onclick=function(){
+  location.href="./";
+};
+
+video.addEventListener("contextmenu",function(e){
+  e.preventDefault();
+});
+
+loadVideo();
+</script>
+
 </body>
 </html>
